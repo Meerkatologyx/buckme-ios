@@ -20,6 +20,19 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
+      - name: Apply branding (branding/logo.png, branding/icon.png)
+        run: |
+          if [ -f branding/logo.png ]; then
+            mkdir -p Buckme/Assets.xcassets/Logo.imageset
+            cp branding/logo.png Buckme/Assets.xcassets/Logo.imageset/logo.png
+            echo '{"images":[{"filename":"logo.png","idiom":"universal"}],"info":{"author":"xcode","version":1}}' > Buckme/Assets.xcassets/Logo.imageset/Contents.json
+            echo "Using branding/logo.png"
+          fi
+          if [ -f branding/icon.png ]; then
+            sips -s format png -z 1024 1024 branding/icon.png --out Buckme/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+            echo "Using branding/icon.png"
+          fi
+
       - name: Generate Xcode project
         run: xcodegen generate
 

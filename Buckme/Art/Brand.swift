@@ -2,16 +2,26 @@ import SwiftUI
 
 // MARK: - Logo mark
 
-/// The app's "b" mark: a rounded stem plus a ring bowl, drawn in code. Used as a mask everywhere
-/// the web app masked its logo image (top bar mark, metal card "b", pattern, splash).
+/// The app's "b" mark, used everywhere the web app masked its img/logo.png (top bar mark, metal card "b",
+/// pattern, splash, credits). If a "Logo" image is in the asset catalog (added at build time from
+/// branding/logo.png), that exact image is used, tinted like the CSS mask; otherwise a placeholder drawn in code.
 struct BMark: View {
     static let stem = Path(roundedRect: CGRect(x: 14, y: 4, width: 30, height: 92), cornerRadius: 15)
     static let bowl = Path(ellipseIn: CGRect(x: 26, y: 28, width: 68, height: 68))
     static let hole = Path(ellipseIn: CGRect(x: 46, y: 48, width: 28, height: 28))
+    static let custom: UIImage? = UIImage(named: "Logo")
 
     var color: Color = .white
 
     var body: some View {
+        if let img = BMark.custom {
+            Rectangle().fill(color).mask(Image(uiImage: img).resizable().scaledToFit())
+        } else {
+            placeholder
+        }
+    }
+
+    private var placeholder: some View {
         Canvas { ctx, size in
             let s = min(size.width, size.height) / 100
             ctx.drawLayer { l in
