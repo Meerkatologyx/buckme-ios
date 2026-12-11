@@ -1,0 +1,37 @@
+# Buckme for iOS
+
+A native SwiftUI version of the [Buckme web app](https://buckme.gta-apps.com/). It reproduces the website's code in Swift: the app doesn't load the website.
+
+Fan-made for fun. It isn't affiliated with Rockstar Games or Take-Two Interactive, and it uses no real money.
+
+## Get the IPA
+
+Every push to `main` builds an **unsigned** IPA on GitHub Actions (macOS runner). You can get it in two places:
+
+- **Releases**, under "latest": `Buckme.ipa`
+- **Actions**, under the latest run: the `Buckme-ipa` artifact
+
+Install it with **AltStore / SideStore** or **Sideloadly**. These tools sign the IPA with your Apple ID when they install it.
+
+## What's in it
+
+| Web app | iOS app |
+|---|---|
+| Dashboard: card, Family Savings, Perks, ATM Finder, FAQs | `Views/Dashboard.swift` |
+| Family Savings, Checking, Amount (Add / Buck Yourself / Pay), Transactions, Perks | `Views/Screens.swift` |
+| Tiers (Standard / Silver / Gold / Premium), limits, goals, presets, transactions | `Model/AppModel.swift` (ported from `app.js`) |
+| Animated mascot SVG + CSS keyframes | `Art/Mascot.swift` + `Support/SVG.swift` (a small native SVG renderer) |
+| Splash, first-launch credits, optional intro video, toast | `Views/RootView.swift` |
+
+- Balances and transactions are saved separately for each tier on the phone, with the same keys the website uses (`buckme.bal.<tier>`, `buckme.tx.<tier>`).
+- To go back, swipe from the left edge of the screen.
+- **Dev tool:** long-press the logo in the top bar to cycle through the mascot levels.
+- **Intro video:** put a file named `intro.mp4` in the `Buckme/` folder. It's bundled automatically and plays after "Continue" on first launch.
+
+## Build locally (Mac)
+
+```sh
+brew install xcodegen
+xcodegen generate
+open Buckme.xcodeproj
+```
