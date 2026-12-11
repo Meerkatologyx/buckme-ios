@@ -48,7 +48,11 @@ jobs:
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build | tee xcodebuild.log | grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" || true
-          test -d build/Build/Products/Release-iphoneos/Buckme.app
+          if [ ! -f build/Build/Products/Release-iphoneos/Buckme.app/Buckme ]; then
+            echo "::error::Build failed - no app binary was produced"
+            grep -E "error:" xcodebuild.log | head -40
+            exit 1
+          fi
 
       - name: Upload build log on failure
         if: failure()
