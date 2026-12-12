@@ -12,7 +12,7 @@ enum Icons {
     static let lock = ##"<svg viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>"##
     static let check = ##"<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>"##
     static let arrowDown = ##"<svg viewBox="0 0 24 24"><path d="M12 6v12M7 13l5 5 5-5"/></svg>"##
-    static let atm = ##"<svg viewBox="0 0 48 48"><rect x="8" y="4" width="20" height="34" rx="3"/><rect x="12" y="9" width="7" height="10" rx="1"/><path d="M23 26v-8.5a2.2 2.2 0 0 1 4.4 0V27l1.2-1.3a2.3 2.3 0 0 1 3.3.1l.2.3 1-.7a2.2 2.2 0 0 1 3 .6l.4.6 1-.4a2.1 2.1 0 0 1 2.8 1.6l.6 5.6c.3 3-1 5.8-3.4 7.4L34 43H25l-5.6-7.2a2.4 2.4 0 0 1 3.6-3.1z" fill="#fff"/></svg>"##
+    static let atm = ##"<svg viewBox="0 0 98 98"><path d="M60.5 64V13Q60.5 8 55.5 8H21Q16 8 16 13V62Q16 67 21 67H49"/><rect x="29" y="8" width="4" height="59" fill="currentColor"/><circle cx="47" cy="21.5" r="3" fill="currentColor"/><path d="M60.5 34.3L81 49.8Q83 51.3 82.8 54L80.2 76L80.6 83Q80.6 87 76.5 87H59.5Q56.5 87 55.2 83.5L43.3 53.5Q42.3 48 46.5 46.3Q52 45 56 49.5L61.5 63"/></svg>"##
     static let badge = ##"<svg viewBox="0 0 24 24"><path d="M12 2.5l2.2 1.6 2.7-.2.9 2.6 2.3 1.4-.6 2.6 1.1 2.5-2 1.8-.3 2.7-2.6.6-1.6 2.2-2.4-1.1-2.4 1.1-1.6-2.2-2.6-.6-.3-2.7-2-1.8 1.1-2.5-.6-2.6 2.3-1.4.9-2.6 2.7.2z"/><path d="M9.5 14.5l5-5"/><circle cx="9.7" cy="9.7" r=".9"/><circle cx="14.3" cy="14.3" r=".9"/></svg>"##
 
     static let person = ##"<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg>"##

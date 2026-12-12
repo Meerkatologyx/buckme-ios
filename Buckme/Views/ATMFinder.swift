@@ -40,7 +40,8 @@ final class ATMFinder: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     private let manager = CLLocationManager()
     private var userLocation: CLLocation?
-    private var search: MKLocalSearch?
+    private var searches: [MKLocalSearch] = []
+    private var generation = 0
     private var lastStatus: CLAuthorizationStatus?
 
     func startIfNeeded() {
@@ -95,46 +96,66 @@ final class ATMFinder: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     var hasUserLocation: Bool { userLocation != nil }
 
-    /// Search for ATMs around a point (Apple's ATM category first, plain "ATM" search as a fallback).
+    /// Search around a point with two Apple Maps searches at once, then combine them:
+    /// places tagged as ATMs, and a plain "ATM" text search (catches ATMs Apple did not tag).
     func searchArea(_ center: CLLocationCoordinate2D) {
         phase = .searching
-        search?.cancel()
-        let req = MKLocalPointsOfInterestRequest(center: center, radius: 4000)
-        req.pointOfInterestFilter = MKPointOfInterestFilter(including: [.atm])
-        let s = MKLocalSearch(request: req)
-        search = s
-        s.start { [weak self] resp, _ in
-            guard let self = self else { return }
-            let items = resp?.mapItems ?? []
-            if items.isEmpty { self.textSearch(center) } else { self.finish(items) }
+        searches.forEach { $0.cancel() }
+        generation += 1
+        let gen = generation
+
+        let atmReq = MKLocalPointsOfInterestRequest(center: center, radius: 4000)
+        atmReq.pointOfInterestFilter = MKPointOfInterestFilter(including: [.atm])
+        let textReq = MKLocalSearch.Request()
+        textReq.naturalLanguageQuery = "ATM"
+        textReq.region = MKCoordinateRegion(center: center, latitudinalMeters: 8000, longitudinalMeters: 8000)
+
+        searches = [MKLocalSearch(request: atmReq), MKLocalSearch(request: textReq)]
+        var results: [[MKMapItem]] = Array(repeating: [], count: searches.count)
+        let group = DispatchGroup()
+        for (i, s) in searches.enumerated() {
+            group.enter()
+            s.start { resp, _ in
+                results[i] = resp?.mapItems ?? []
+                group.leave()
+            }
+        }
+        group.notify(queue: .main) { [weak self] in
+            guard let self = self, gen == self.generation else { return }
+            self.finish(results.flatMap { $0 }, around: center)
         }
     }
 
-    private func textSearch(_ center: CLLocationCoordinate2D) {
-        let req = MKLocalSearch.Request()
-        req.naturalLanguageQuery = "ATM"
-        req.region = MKCoordinateRegion(center: center, latitudinalMeters: 6000, longitudinalMeters: 6000)
-        let s = MKLocalSearch(request: req)
-        search = s
-        s.start { [weak self] resp, _ in self?.finish(resp?.mapItems ?? []) }
+    /// ATMs only: Apple's ATM category, or a result named as an ATM. Banks and stores are left out.
+    private static func isATM(_ item: MKMapItem) -> Bool {
+        if item.pointOfInterestCategory == .atm { return true }
+        if item.pointOfInterestCategory == .bank { return false }
+        let name = item.name ?? ""
+        return name.range(of: #"\bATMs?\b"#, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
-    private func finish(_ items: [MKMapItem]) {
-        let origin = userLocation
+    private func finish(_ items: [MKMapItem], around center: CLLocationCoordinate2D) {
+        let origin = userLocation ?? CLLocation(latitude: center.latitude, longitude: center.longitude)
         var seen = Set<String>()
         var list: [ATMPlace] = []
-        for item in items.prefix(30) {
+        for item in items where ATMFinder.isATM(item) {
             let c = item.placemark.coordinate
-            let id = String(format: "%.6f,%.6f", c.latitude, c.longitude)
-            guard !seen.contains(id) else { continue }
-            seen.insert(id)
-            let dist = origin.map { CLLocation(latitude: c.latitude, longitude: c.longitude).distance(from: $0) }
-            list.append(ATMPlace(id: id, name: item.name ?? "ATM", address: ATMFinder.address(item.placemark),
-                                 coordinate: c, distance: dist))
+            // Same spot (within ~10 m) from two searches counts once; the ATM result comes first and wins.
+            let key = String(format: "%.4f,%.4f", c.latitude, c.longitude)
+            guard !seen.contains(key) else { continue }
+            seen.insert(key)
+            let dist = CLLocation(latitude: c.latitude, longitude: c.longitude).distance(from: origin)
+            guard dist < 8000 else { continue }
+            list.append(ATMPlace(id: String(format: "%.6f,%.6f", c.latitude, c.longitude),
+                                 name: item.name ?? "ATM",
+                                 address: ATMFinder.address(item.placemark),
+                                 coordinate: c,
+                                 distance: userLocation == nil ? nil : dist))
         }
-        list.sort { ($0.distance ?? 0) < ($1.distance ?? 0) }
-        places = list
-        phase = list.isEmpty ? .empty : .done
+        list.sort { CLLocation(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude).distance(from: origin)
+                  < CLLocation(latitude: $1.coordinate.latitude, longitude: $1.coordinate.longitude).distance(from: origin) }
+        places = Array(list.prefix(50))
+        phase = places.isEmpty ? .empty : .done
     }
 
     private static func address(_ p: MKPlacemark) -> String {
@@ -309,7 +330,7 @@ struct ATMPin: View {
             ZStack {
                 Circle().fill(selected ? BM.purple : Color.white)
                 Circle().strokeBorder(BM.purple, lineWidth: 2)
-                Icon(svg: Icons.atm, color: selected ? .white : BM.purple, lineWidth: 3, size: selected ? 24 : 19)
+                Icon(svg: Icons.atm, color: selected ? .white : BM.purple, lineWidth: 6, size: selected ? 24 : 19)
             }
             .frame(width: selected ? 40 : 32, height: selected ? 40 : 32)
             .shadow(color: .black.opacity(0.25), radius: 4, x: 0, y: 2)
@@ -327,7 +348,7 @@ struct ATMRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Icon(svg: Icons.atm, color: selected ? .white : BM.purple, lineWidth: 3, size: 20)
+                Icon(svg: Icons.atm, color: selected ? .white : BM.purple, lineWidth: 6, size: 20)
                     .frame(width: 34, height: 34)
                     .background(Circle().fill(selected ? BM.purple : Color(hex: "EFE8FD")))
                 VStack(alignment: .leading, spacing: 2) {

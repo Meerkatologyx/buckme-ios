@@ -217,7 +217,7 @@ struct ATMTile: View {
         VStack(spacing: 10) {
             Button { m.open(.atm) } label: {
                 HStack(alignment: .bottom) {
-                    Icon(svg: Icons.atm, color: BM.purple, lineWidth: 2, size: 52)
+                    Icon(svg: Icons.atm, color: BM.purple, lineWidth: 5, size: 52)
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
                         if let d = m.destination {
