@@ -3,8 +3,8 @@ import SwiftUI
 // MARK: - Logo mark
 
 /// The app's "b" mark, used everywhere the web app masked its img/logo.png (top bar mark, metal card "b",
-/// pattern, splash, credits). If a "Logo" image is in the asset catalog (added at build time from
-/// branding/logo.png), that exact image is used, tinted like the CSS mask; otherwise a placeholder drawn in code.
+/// pattern, splash, credits). Drawn from the vector outline in LogoPath.swift (from branding/favicon.svg).
+/// If a "Logo" image is in the asset catalog (added at build time from branding/logo.png), that image wins.
 struct BMark: View {
     static let stem = Path(roundedRect: CGRect(x: 14, y: 4, width: 30, height: 92), cornerRadius: 15)
     static let bowl = Path(ellipseIn: CGRect(x: 26, y: 28, width: 68, height: 68))
@@ -21,7 +21,23 @@ struct BMark: View {
         }
     }
 
+    static let logo: Path = SVGPathParser.parse(LogoPath.d)
+
+    /// The branding "b" outline, fitted into the view (square, centered), even-odd filled.
     private var placeholder: some View {
+        Canvas { ctx, size in
+            let vb = LogoPath.viewBox
+            let s = min(size.width / vb.width, size.height / vb.height)
+            var c = ctx
+            c.translateBy(x: (size.width - vb.width * s) / 2, y: (size.height - vb.height * s) / 2)
+            c.scaleBy(x: s, y: s)
+            c.translateBy(x: -vb.minX, y: -vb.minY)
+            c.fill(BMark.logo, with: .color(color), style: FillStyle(eoFill: true, antialiased: true))
+        }
+    }
+
+    /// Simple code-drawn fallback (unused while LogoPath is present).
+    private var simpleMark: some View {
         Canvas { ctx, size in
             let s = min(size.width, size.height) / 100
             ctx.drawLayer { l in
@@ -40,7 +56,7 @@ struct BMark: View {
 struct LogoBadge: View {
     let size: CGFloat
     var body: some View {
-        BMark()
+        BMark(color: Color(hex: "F4F3EF"))
             .frame(width: size, height: size)
             .shadow(color: Color.rgba(58, 14, 140, 0.35), radius: 5, x: 0, y: 5)
     }
