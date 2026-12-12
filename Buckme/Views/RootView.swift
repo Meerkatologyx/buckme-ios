@@ -63,6 +63,7 @@ struct AppScreens: View {
         switch s {
         case .savings: SavingsScreen(active: top)
         case .account: AccountScreen(width: width, active: top)
+        case .payee: PayeeScreen()
         case .amount: AmountScreen(width: width, active: top)
         case .transactions: TransactionsScreen()
         case .perks: PerksScreen(width: width)

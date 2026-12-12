@@ -70,7 +70,7 @@ struct AccountScreen: View {
                 .padding(.bottom, 20)
             }
             BottomSheet {
-                Button("Pay Someone") { m.startAmount(.pay) }.buttonStyle(BMButtonStyle(primary: true))
+                Button("Pay Someone") { m.open(.payee) }.buttonStyle(BMButtonStyle(primary: true))
                 Button("Add Money") { m.startAmount(.add) }.buttonStyle(BMButtonStyle(primary: false))
                 Button("View Transactions") { m.open(.transactions) }.buttonStyle(BMButtonStyle(primary: false))
             }
@@ -242,6 +242,26 @@ struct AmountScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 14)
 
+            if m.mode == .pay, let p = m.payee {
+                Rectangle().fill(BM.hair).frame(height: 1)
+                    .overlay(alignment: .trailing) {
+                        Icon(svg: Icons.arrowDown, color: BM.gray, lineWidth: 2, size: 13)
+                            .frame(width: 24, height: 24)
+                            .background(Circle().fill(Color.white))
+                            .overlay(Circle().strokeBorder(BM.hair, lineWidth: 1))
+                    }
+                    .zIndex(1)
+                HStack(spacing: 10) {
+                    PersonPhoto(person: p, size: 38)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("To").font(BM.font(13)).foregroundColor(BM.gray)
+                        Text(p.name).font(BM.font(17, .bold)).foregroundColor(BM.ink)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 12)
+            }
+
             if save {
                 Rectangle().fill(BM.hair).frame(height: 1)
                     .overlay(alignment: .trailing) {
@@ -323,11 +343,15 @@ struct TxRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(icon)
-                .font(BM.font(17, .bold))
-                .foregroundColor(plain ? BM.ink : BM.purple)
-                .frame(width: 34, height: 34)
-                .background(Circle().fill(plain ? Color(hex: "F3F2F6") : Color(hex: "EFE8FD")))
+            if let p = PEOPLE.first(where: { $0.name == tx.to }) {
+                PersonPhoto(person: p, size: 34)
+            } else {
+                Text(icon)
+                    .font(BM.font(17, .bold))
+                    .foregroundColor(plain ? BM.ink : BM.purple)
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(plain ? Color(hex: "F3F2F6") : Color(hex: "EFE8FD")))
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(tx.label).font(BM.font(15, .semibold)).foregroundColor(BM.ink)
                 Text(Fmt.txDate(tx.at)).font(BM.font(13)).foregroundColor(BM.gray)

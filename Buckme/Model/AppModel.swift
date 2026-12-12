@@ -15,10 +15,12 @@ struct Tx: Codable {
     var amount: Int
     var label: String
     var at: Double
+    /// Who was paid (Pay Someone), by name.
+    var to: String? = nil
 }
 
 enum Screen: String, CaseIterable, Identifiable {
-    case savings, account, amount, transactions, perks, atm, faq
+    case savings, account, payee, amount, transactions, perks, atm, faq
     var id: String { rawValue }
 }
 
@@ -141,9 +143,9 @@ final class AppModel: ObservableObject {
         return list
     }
 
-    private func addTx(_ kind: String, _ amount: Int, _ label: String) {
+    private func addTx(_ kind: String, _ amount: Int, _ label: String, to: String? = nil) {
         var list = transactions
-        list.insert(Tx(kind: kind, amount: amount, label: label, at: Date().timeIntervalSince1970 * 1000), at: 0)
+        list.insert(Tx(kind: kind, amount: amount, label: label, at: Date().timeIntervalSince1970 * 1000, to: to), at: 0)
         if let d = try? JSONEncoder().encode(Array(list.prefix(100))), let s = String(data: d, encoding: .utf8) {
             store.set(s, forKey: "buckme.tx.\(tier.rawValue)")
         }
@@ -182,6 +184,12 @@ final class AppModel: ObservableObject {
     func back() {
         guard !navStack.isEmpty else { return }
         withAnimation(BM.navAnimation) { _ = navStack.popLast() }
+    }
+
+    /// Pop screens until `s` is on top (nothing happens if `s` isn't open).
+    func back(to s: Screen) {
+        guard let i = navStack.lastIndex(of: s) else { return }
+        withAnimation(BM.navAnimation) { navStack.removeSubrange((i + 1)...) }
     }
 
     func isActive(_ s: Screen) -> Bool { navStack.contains(s) }
@@ -237,8 +245,28 @@ final class AppModel: ObservableObject {
         }
     }
 
-    var amountTitle: String { mode == .add ? "Add Money" : mode == .save ? "Buck Yourself" : "Pay Someone" }
-    var amountButton: String { mode == .add ? "Add Money" : mode == .save ? "Buck Yourself" : "Pay" }
+    /// Pay Someone: who the money goes to (picked on the payee list).
+    @Published private(set) var payee: Person?
+
+    func choosePayee(_ p: Person) {
+        payee = p
+        startAmount(.pay)
+    }
+
+    var amountTitle: String {
+        switch mode {
+        case .add: return "Add Money"
+        case .save: return "Buck Yourself"
+        case .pay: return payee.map { "Pay \($0.name)" } ?? "Pay Someone"
+        }
+    }
+    var amountButton: String {
+        switch mode {
+        case .add: return "Add Money"
+        case .save: return "Buck Yourself"
+        case .pay: return payee.map { "Pay \($0.name)" } ?? "Pay"
+        }
+    }
     var amountDisplay: String { amount != 0 || mode != .add ? Fmt.money(amount) : "" }
 
     var stepLabel: String {
@@ -307,11 +335,17 @@ final class AppModel: ObservableObject {
             showToast("Bucked \(Fmt.money(amount)) into Family Savings")
         case .pay:
             account.checking -= amount
-            addTx("pay", amount, "Paid someone")
-            showToast("Paid \(Fmt.money(amount))")
+            if let p = payee {
+                addTx("pay", amount, "Paid \(p.name)", to: p.name)
+                showToast("Paid \(Fmt.money(amount)) to \(p.name)")
+            } else {
+                addTx("pay", amount, "Paid someone")
+                showToast("Paid \(Fmt.money(amount))")
+            }
         }
         saveMoney()
-        back()
+        // Pay Someone: skip the payee list on the way back, land on Checking.
+        if mode == .pay { back(to: .account) } else { back() }
     }
 
     // MARK: Toast
