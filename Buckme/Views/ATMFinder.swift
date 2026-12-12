@@ -28,8 +28,8 @@ extension Destination {
 final class ATMFinder: NSObject, ObservableObject, CLLocationManagerDelegate {
     enum Phase { case idle, locating, searching, done, empty }
 
-    /// Default area when location is off: Miami.
-    static let fallbackCenter = CLLocationCoordinate2D(latitude: 25.7743, longitude: -80.1937)
+    /// Default area when location is off: Oklahoma City.
+    static let fallbackCenter = CLLocationCoordinate2D(latitude: 35.4676, longitude: -97.5164)
 
     @Published var region = MKCoordinateRegion(center: ATMFinder.fallbackCenter,
                                                latitudinalMeters: 4000, longitudinalMeters: 4000)
@@ -97,7 +97,8 @@ final class ATMFinder: NSObject, ObservableObject, CLLocationManagerDelegate {
     var hasUserLocation: Bool { userLocation != nil }
 
     /// Search around a point with two Apple Maps searches at once, then combine them:
-    /// places tagged as ATMs, and a plain "ATM" text search (catches ATMs Apple did not tag).
+    /// places tagged as ATMs or banks, and a plain "ATM" text search (catches ATMs Apple did not tag).
+    /// Results are combined with the bundled OpenStreetMap list (ATMDirectory).
     func searchArea(_ center: CLLocationCoordinate2D) {
         phase = .searching
         searches.forEach { $0.cancel() }
@@ -105,7 +106,7 @@ final class ATMFinder: NSObject, ObservableObject, CLLocationManagerDelegate {
         let gen = generation
 
         let atmReq = MKLocalPointsOfInterestRequest(center: center, radius: 4000)
-        atmReq.pointOfInterestFilter = MKPointOfInterestFilter(including: [.atm])
+        atmReq.pointOfInterestFilter = MKPointOfInterestFilter(including: [.atm, .bank])
         let textReq = MKLocalSearch.Request()
         textReq.naturalLanguageQuery = "ATM"
         textReq.region = MKCoordinateRegion(center: center, latitudinalMeters: 8000, longitudinalMeters: 8000)
@@ -126,31 +127,36 @@ final class ATMFinder: NSObject, ObservableObject, CLLocationManagerDelegate {
         }
     }
 
-    /// ATMs only: Apple's ATM category, or a result named as an ATM. Banks and stores are left out.
+    /// A place with an ATM: Apple's ATM or bank category, or a result named as an ATM.
     private static func isATM(_ item: MKMapItem) -> Bool {
-        if item.pointOfInterestCategory == .atm { return true }
-        if item.pointOfInterestCategory == .bank { return false }
+        if item.pointOfInterestCategory == .atm || item.pointOfInterestCategory == .bank { return true }
         let name = item.name ?? ""
         return name.range(of: #"\bATMs?\b"#, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     private func finish(_ items: [MKMapItem], around center: CLLocationCoordinate2D) {
         let origin = userLocation ?? CLLocation(latitude: center.latitude, longitude: center.longitude)
-        var seen = Set<String>()
+        let maxDistance: CLLocationDistance = 8000
         var list: [ATMPlace] = []
-        for item in items where ATMFinder.isATM(item) {
-            let c = item.placemark.coordinate
-            // Same spot (within ~10 m) from two searches counts once; the ATM result comes first and wins.
-            let key = String(format: "%.4f,%.4f", c.latitude, c.longitude)
-            guard !seen.contains(key) else { continue }
-            seen.insert(key)
-            let dist = CLLocation(latitude: c.latitude, longitude: c.longitude).distance(from: origin)
-            guard dist < 8000 else { continue }
+        var spots: [CLLocation] = []
+
+        func add(_ name: String, _ address: String, _ c: CLLocationCoordinate2D) {
+            let loc = CLLocation(latitude: c.latitude, longitude: c.longitude)
+            let dist = loc.distance(from: origin)
+            guard dist < maxDistance else { return }
+            // The same place from two sources (within 40 m) counts once; the first one wins.
+            guard !spots.contains(where: { $0.distance(from: loc) < 40 }) else { return }
+            spots.append(loc)
             list.append(ATMPlace(id: String(format: "%.6f,%.6f", c.latitude, c.longitude),
-                                 name: item.name ?? "ATM",
-                                 address: ATMFinder.address(item.placemark),
-                                 coordinate: c,
+                                 name: name, address: address, coordinate: c,
                                  distance: userLocation == nil ? nil : dist))
+        }
+
+        for item in items where ATMFinder.isATM(item) {
+            add(item.name ?? "ATM", ATMFinder.address(item.placemark), item.placemark.coordinate)
+        }
+        for p in ATMDirectory.near(origin.coordinate, within: maxDistance) {
+            add(p.name, p.address, p.coordinate)
         }
         list.sort { CLLocation(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude).distance(from: origin)
                   < CLLocation(latitude: $1.coordinate.latitude, longitude: $1.coordinate.longitude).distance(from: origin) }
@@ -183,6 +189,10 @@ struct ATMScreen: View {
                     mapCard
                     if finder.denied { locationOffNote }
                     results
+                    Text("Some locations © OpenStreetMap contributors")
+                        .font(BM.font(11))
+                        .foregroundColor(BM.gray)
+                        .frame(maxWidth: .infinity)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 6)
@@ -259,7 +269,7 @@ struct ATMScreen: View {
         HStack(alignment: .top, spacing: 10) {
             Icon(svg: Icons.warn, color: BM.purple, size: 18).padding(.top, 1)
             VStack(alignment: .leading, spacing: 6) {
-                Text("Location is off, so you're seeing ATMs in Miami. Turn on Location for Buckme to see ATMs near you.")
+                Text("Location is off, so you're seeing ATMs in Oklahoma City. Turn on Location for Buckme to see ATMs near you.")
                     .font(BM.font(13))
                     .foregroundColor(BM.label)
                 Button("Open Settings") {
