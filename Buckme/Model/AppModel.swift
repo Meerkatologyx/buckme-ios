@@ -18,8 +18,16 @@ struct Tx: Codable {
 }
 
 enum Screen: String, CaseIterable, Identifiable {
-    case savings, account, amount, transactions, perks
+    case savings, account, amount, transactions, perks, atm, faq
     var id: String { rawValue }
+}
+
+/// The ATM picked in ATM Finder (saved on the phone).
+struct Destination: Codable, Equatable {
+    var name: String
+    var address: String
+    var lat: Double
+    var lon: Double
 }
 
 enum AmountMode { case add, save, pay }
@@ -86,10 +94,28 @@ final class AppModel: ObservableObject {
     /// Demo amounts (long-press the logo to cycle). First one matches the purple dashboard screenshot.
     private let demoStates = [1650, 0, 500, 5000, 50000, 300000, 1330800].map { Account(checking: 950, savings: $0) }
 
+    @Published private(set) var destination: Destination?
+
     init() {
         let t = Tier(rawValue: UserDefaults.standard.string(forKey: "buckme.tier") ?? "") ?? .standard
         tier = t
         account = AppModel.loadAccount(t)
+        if let s = UserDefaults.standard.string(forKey: "buckme.destination") {
+            destination = try? JSONDecoder().decode(Destination.self, from: Data(s.utf8))
+        }
+    }
+
+    // MARK: ATM Finder destination
+
+    func setDestination(_ d: Destination?) {
+        withAnimation(.easeOut(duration: 0.25)) { destination = d }
+        if let d = d, let data = try? JSONEncoder().encode(d), let s = String(data: data, encoding: .utf8) {
+            store.set(s, forKey: "buckme.destination")
+            showToast("Destination set: \(d.name)")
+        } else {
+            store.removeObject(forKey: "buckme.destination")
+            showToast("Destination removed")
+        }
     }
 
     // MARK: Persistence (same keys as the web app's localStorage)

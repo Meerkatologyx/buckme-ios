@@ -63,79 +63,82 @@ struct TopBar: View {
     @EnvironmentObject var m: AppModel
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            HStack {
-                // Logo mark — long-press to cycle through every mascot level (dev)
-                BMark(color: BM.purple)
-                    .frame(width: 32, height: 32)
-                    .contentShape(Rectangle())
-                    .onLongPressGesture(minimumDuration: 0.6) { m.cycleDemo() }
-                    .accessibilityLabel("Buckme")
-                Spacer()
-                Avatars()
-            }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 10)
-
-            // Credits: small pill next to the logo
-            HStack {
-                Button { m.openCredits(first: false) } label: {
-                    Text("CREDITS")
-                        .font(BM.font(9, .bold))
-                        .tracking(9 * 0.15)
-                        .foregroundColor(BM.purple)
-                        .padding(.leading, 7).padding(.trailing, 6)
-                        .frame(height: 22)
-                        .background(Capsule().fill(Color(hex: "F1EAFD")))
-                        .overlay(Capsule().strokeBorder(BM.purple.opacity(0.25), lineWidth: 1))
-                }
-                .buttonStyle(PressScale(scale: 0.92))
-                Spacer()
-            }
-            .padding(.leading, 55)
-            .padding(.bottom, 15)
-
-            TierPicker().padding(.bottom, 9)
+        HStack {
+            // Logo mark — long-press to cycle through every mascot level (dev)
+            BMark(color: BM.purple)
+                .frame(width: 32, height: 32)
+                .contentShape(Rectangle())
+                .onLongPressGesture(minimumDuration: 0.6) { m.cycleDemo() }
+                .accessibilityLabel("Buckme")
+            Spacer()
+            ProfileMenu()
         }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 10)
         .frame(height: 52)
         .background(Color.white.ignoresSafeArea(edges: .top))
     }
 }
 
-struct TierPicker: View {
+/// Tap the profile pictures: account plan switcher + Credits.
+struct ProfileMenu: View {
     @EnvironmentObject var m: AppModel
     var body: some View {
         Menu {
-            Picker("Account tier", selection: Binding(get: { m.tier }, set: { m.setTier($0) })) {
-                ForEach(Tier.allCases) { t in Text(t.title).tag(t) }
+            Section("Account Plan") {
+                Picker("Account Plan", selection: Binding(get: { m.tier }, set: { m.setTier($0) })) {
+                    ForEach(Tier.allCases) { t in Text(t.title).tag(t) }
+                }
+                .pickerStyle(.inline)
+            }
+            Section {
+                Button { m.openCredits(first: false) } label: { Label("Credits", systemImage: "info.circle") }
             }
         } label: {
             HStack(spacing: 6) {
-                Text(m.tier.title).font(BM.font(16, .semibold))
-                Icon(svg: Icons.chevronDown, color: m.tier.pillText, lineWidth: 2.4, size: 16)
+                Text(m.tier.title.uppercased())
+                    .font(BM.font(9, .bold))
+                    .tracking(9 * 0.15)
+                    .foregroundColor(m.tier.pillText)
+                    .padding(.horizontal, 7)
+                    .frame(height: 20)
+                    .background(Capsule().fill(m.tier.pillGradient))
+                Avatars()
             }
-            .foregroundColor(m.tier.pillText)
-            .padding(.leading, 18)
-            .padding(.trailing, 10)
-            .frame(height: 34)
-            .background(Capsule().fill(m.tier.pillGradient))
+            .contentShape(Rectangle())
         }
-        .accessibilityLabel("Account tier")
+        .menuOrder(.fixed)
+        .accessibilityLabel("Profile menu")
     }
 }
 
-/// Two overlapping "no photo" avatars.
+/// Two overlapping profile pictures (the second sits on top, like the web app).
 struct Avatars: View {
     var body: some View {
         HStack(spacing: -10) {
-            Avatar()
-            Avatar().zIndex(1)
+            Avatar(image: "AvatarMale")
+            Avatar(image: "AvatarFemale").zIndex(1)
         }
     }
 }
 
 struct Avatar: View {
+    var image: String? = nil
     var body: some View {
+        ZStack {
+            if let name = image, let ui = UIImage(named: name) {
+                Image(uiImage: ui).resizable().scaledToFill()
+            } else {
+                placeholder
+            }
+        }
+        .frame(width: 32, height: 32)
+        .clipShape(Circle())
+        .overlay(Circle().strokeBorder(Color.white, lineWidth: 2))
+    }
+
+    /// The web app's default "no photo" person.
+    private var placeholder: some View {
         ZStack {
             LinearGradient(colors: [Color(hex: "C9C7D1"), Color(hex: "AEABB8")], startPoint: .top, endPoint: .bottom)
             Canvas { ctx, size in
@@ -206,39 +209,58 @@ struct PerksRow: View {
     }
 }
 
+/// ATM Finder: tap to open the map. The pill removes the current destination (or finds one if none is set).
 struct ATMTile: View {
+    @EnvironmentObject var m: AppModel
+
     var body: some View {
-        Button {} label: {
-            VStack(spacing: 10) {
+        VStack(spacing: 10) {
+            Button { m.open(.atm) } label: {
                 HStack(alignment: .bottom) {
                     Icon(svg: Icons.atm, color: BM.purple, lineWidth: 2, size: 52)
                     Spacer()
-                    Text("ATM Finder")
-                        .font(BM.font(22, .heavy))
-                        .tracking(-0.3)
-                        .foregroundColor(BM.ink)
-                        .padding(.bottom, 2)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        if let d = m.destination {
+                            Text(d.name)
+                                .font(BM.font(13, .medium))
+                                .foregroundColor(BM.gray)
+                                .lineLimit(1)
+                        }
+                        Text("ATM Finder")
+                            .font(BM.font(22, .heavy))
+                            .tracking(-0.3)
+                            .foregroundColor(BM.ink)
+                    }
+                    .padding(.bottom, 2)
                 }
                 .padding(.leading, 8).padding(.trailing, 6)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressScale())
+
+            Button {
+                if m.destination != nil { m.setDestination(nil) } else { m.open(.atm) }
+            } label: {
                 DarkPill {
                     Icon(svg: Icons.destination, color: BM.ink, size: 18)
-                    Text("Remove Destination")
+                    Text(m.destination != nil ? "Remove Destination" : "Find an ATM")
                 }
+                .contentShape(Capsule())
             }
-            .padding(EdgeInsets(top: 12, leading: 10, bottom: 12, trailing: 10))
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color(hex: "4A4458"), lineWidth: 2))
-            .contentShape(Rectangle())
+            .buttonStyle(PressScale())
         }
-        .buttonStyle(PressScale())
+        .padding(EdgeInsets(top: 12, leading: 10, bottom: 12, trailing: 10))
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color(hex: "4A4458"), lineWidth: 2))
     }
 }
 
 struct FAQs: View {
+    @EnvironmentObject var m: AppModel
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("FAQs").font(BM.font(14, .semibold)).foregroundColor(BM.label).padding(.leading, 4)
-            Button {} label: {
+            Button { m.open(.faq) } label: {
                 HStack {
                     Text("How do limits work?").font(BM.font(15)).foregroundColor(BM.ink)
                     Spacer()

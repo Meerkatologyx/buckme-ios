@@ -66,6 +66,8 @@ struct AppScreens: View {
         case .amount: AmountScreen(width: width, active: top)
         case .transactions: TransactionsScreen()
         case .perks: PerksScreen(width: width)
+        case .atm: ATMScreen(active: top)
+        case .faq: FAQScreen()
         }
     }
 

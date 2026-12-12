@@ -15,6 +15,8 @@ enum Icons {
     static let atm = ##"<svg viewBox="0 0 48 48"><rect x="8" y="4" width="20" height="34" rx="3"/><rect x="12" y="9" width="7" height="10" rx="1"/><path d="M23 26v-8.5a2.2 2.2 0 0 1 4.4 0V27l1.2-1.3a2.3 2.3 0 0 1 3.3.1l.2.3 1-.7a2.2 2.2 0 0 1 3 .6l.4.6 1-.4a2.1 2.1 0 0 1 2.8 1.6l.6 5.6c.3 3-1 5.8-3.4 7.4L34 43H25l-5.6-7.2a2.4 2.4 0 0 1 3.6-3.1z" fill="#fff"/></svg>"##
     static let badge = ##"<svg viewBox="0 0 24 24"><path d="M12 2.5l2.2 1.6 2.7-.2.9 2.6 2.3 1.4-.6 2.6 1.1 2.5-2 1.8-.3 2.7-2.6.6-1.6 2.2-2.4-1.1-2.4 1.1-1.6-2.2-2.6-.6-.3-2.7-2-1.8 1.1-2.5-.6-2.6 2.3-1.4.9-2.6 2.7.2z"/><path d="M9.5 14.5l5-5"/><circle cx="9.7" cy="9.7" r=".9"/><circle cx="14.3" cy="14.3" r=".9"/></svg>"##
 
+    static let person = ##"<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg>"##
+
     // Perk card art
     static let rydeMap = ##"<svg viewBox="0 0 320 150"><path fill="none" stroke="rgba(110,120,255,.28)" stroke-width="7" stroke-linecap="round" d="M-10 120 L120 40 L330 70 M60 160 L150 -10 M190 160 L250 -10 M-10 60 L90 90 L330 20 M200 150 L330 110"/></svg>"##
     static let rydeMark = ##"<svg viewBox="0 0 80 120"><path fill="none" stroke="#F2B6FF" stroke-width="13" stroke-linecap="round" d="M14 30 C14 12 66 10 66 34 C66 52 40 54 40 78"/><circle cx="40" cy="102" r="14" fill="#F2B6FF"/></svg>"##

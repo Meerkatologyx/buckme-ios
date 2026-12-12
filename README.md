@@ -23,6 +23,9 @@ Install it with **AltStore / SideStore** or **Sideloadly**. These tools sign the
 | Animated mascot SVG + CSS keyframes | `Art/Mascot.swift` + `Support/SVG.swift` (a small native SVG renderer) |
 | Splash, first-launch credits, optional intro video, toast | `Views/RootView.swift` |
 
+- **ATM Finder** (`Views/ATMFinder.swift`): an Apple Maps view that searches for real ATMs near you. If location is off, it shows Miami instead. Tap an ATM to set it as your destination, use **Get Directions** to open Apple Maps, and use **Remove Destination** to clear it.
+- **FAQs** (`Views/FAQ.swift`): "How do limits work?" opens a short guide to plan limits, the Max Balance banner and savings goals.
+- **Profile menu:** tap the profile pictures to switch the account plan or open Credits.
 - Balances and transactions are saved separately for each tier on the phone, with the same keys the website uses (`buckme.bal.<tier>`, `buckme.tx.<tier>`).
 - To go back, swipe from the left edge of the screen.
 - **Dev tool:** long-press the logo in the top bar to cycle through the mascot levels.
