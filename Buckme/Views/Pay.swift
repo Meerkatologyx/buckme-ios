@@ -23,37 +23,51 @@ struct PersonPhoto: View {
 }
 
 /// Pay Someone: pick who to pay, then the amount screen opens.
+/// Laid out like a phone contact list: alphabetical letter headers, one rounded card per person.
 struct PayeeScreen: View {
     @EnvironmentObject var m: AppModel
+
+    /// People grouped by first letter, A to Z.
+    private var sections: [(letter: String, people: [Person])] {
+        let sorted = PEOPLE.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        var out: [(letter: String, people: [Person])] = []
+        for p in sorted {
+            let letter = String(p.name.prefix(1)).uppercased()
+            if out.last?.letter == letter { out[out.count - 1].people.append(p) } else { out.append((letter, [p])) }
+        }
+        return out
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             ScreenHeader(title: "Pay Someone") { m.back() }
-            ScrollView(showsIndicators: false) {
+            ScrollView(showsIndicators: true) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Who are you paying?")
-                        .font(BM.font(14, .semibold))
-                        .foregroundColor(BM.label)
-                        .padding(.leading, 4)
-                    VStack(spacing: 0) {
-                        ForEach(Array(PEOPLE.enumerated()), id: \.element.id) { i, p in
-                            if i > 0 { Rectangle().fill(BM.hair).frame(height: 1).padding(.leading, 70) }
+                    ForEach(sections, id: \.letter) { section in
+                        Text(section.letter)
+                            .font(BM.font(16, .medium))
+                            .foregroundColor(BM.label)
+                            .padding(.leading, 12)
+                            .padding(.top, section.letter == sections.first?.letter ? 4 : 14)
+                            .padding(.bottom, 2)
+                        ForEach(section.people) { p in
                             Button { m.choosePayee(p) } label: {
                                 HStack(spacing: 12) {
-                                    PersonPhoto(person: p, size: 44)
-                                    Text(p.name).font(BM.font(17, .semibold)).foregroundColor(BM.ink)
-                                    Spacer()
-                                    Icon(svg: Icons.chevronRight, color: BM.gray, lineWidth: 2.2, size: 16)
+                                    PersonPhoto(person: p, size: 40)
+                                        .overlay(Circle().strokeBorder(Color.white, lineWidth: 2))
+                                        .shadow(color: .black.opacity(0.15), radius: 2, x: 0, y: 1)
+                                    Text(p.name)
+                                        .font(BM.font(18, .medium))
+                                        .foregroundColor(BM.ink)
+                                    Spacer(minLength: 0)
                                 }
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 11)
+                                .padding(.horizontal, 12)
+                                .frame(height: 60)
                                 .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(ContactRowStyle())
                         }
                     }
-                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(BM.hairSoft, lineWidth: 1))
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 6)
@@ -68,5 +82,21 @@ struct PayeeScreen: View {
             }
         }
         .background(BM.sheetGray.ignoresSafeArea())
+    }
+}
+
+/// A contact card: soft white rounded box with a thin border that darkens while pressed.
+struct ContactRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed
+        configuration.label
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(hex: pressed ? "F1F0F4" : "F9F9FB")))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(pressed ? Color(hex: "8D8B95") : Color(hex: "D6D5DC"), lineWidth: pressed ? 1.5 : 1)
+            )
+            .shadow(color: .black.opacity(0.05), radius: 2, x: 0, y: 1)
+            .scaleEffect(pressed ? 0.985 : 1)
+            .animation(.easeOut(duration: 0.12), value: pressed)
     }
 }
